@@ -1,0 +1,7 @@
+{
+  "baseUrl": "https://uat.example.com",
+  "clientId": "uat-client-id",
+  "clientSecret": "uat-client-secret",
+  "username": "uat-user",
+  "password": "uat-password"
+}

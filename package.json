@@ -1,0 +1,20 @@
+{
+  "name": "playwright-bdd-api-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scenario-scoped Playwright-BDD API automation framework",
+  "scripts": {
+    "bddgen": "bddgen",
+    "test": "bddgen && playwright test",
+    "test:smoke": "ENV=smoke npm test",
+    "test:uat": "ENV=uat npm test",
+    "test:headed": "bddgen && playwright test --headed",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "@types/node": "^24.3.0",
+    "playwright-bdd": "8.5.1",
+    "typescript": "^5.9.2"
+  }
+}
