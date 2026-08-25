@@ -7,6 +7,7 @@ export interface EnvironmentConfig {
   clientSecret: string;
   username: string;
   password: string;
+  apiLogLevel?: 'none' | 'error' | 'full';
 }
 
 export class ConfigLoader {
@@ -41,17 +42,37 @@ export class ConfigLoader {
       throw new Error(`Configuration file was not found for environment "${this.environment}": ${filePath}`);
     }
     const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    if (!this.isEnvironmentConfig(parsed)) {
+    if (typeof parsed !== 'object' || parsed === null) {
+      throw new Error(`Configuration for environment "${this.environment}" must be a JSON object.`);
+    }
+    const config = this.applyEnvironmentOverrides(parsed as Record<string, unknown>);
+    if (!this.isEnvironmentConfig(config)) {
       throw new Error(`Configuration for environment "${this.environment}" is incomplete or invalid.`);
     }
-    return parsed;
+    return config;
+  }
+
+  private applyEnvironmentOverrides(config: Record<string, unknown>): Record<string, unknown> {
+    const overrides: Partial<Record<keyof EnvironmentConfig, string>> = {
+      baseUrl: process.env.BASE_URL,
+      clientId: process.env.CLIENT_ID,
+      clientSecret: process.env.CLIENT_SECRET,
+      username: process.env.API_USERNAME,
+      password: process.env.API_PASSWORD,
+      apiLogLevel: process.env.API_LOG_LEVEL,
+    };
+    return Object.fromEntries(
+      Object.entries({ ...config, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value)) }),
+    );
   }
 
   private isEnvironmentConfig(value: unknown): value is EnvironmentConfig {
     if (typeof value !== 'object' || value === null) return false;
     const record = value as Record<string, unknown>;
-    return ['baseUrl', 'clientId', 'clientSecret', 'username', 'password'].every(
+    const required = ['baseUrl', 'clientId', 'clientSecret', 'username', 'password'].every(
       (key) => typeof record[key] === 'string' && record[key] !== '',
     );
+    const logLevel = record.apiLogLevel;
+    return required && (logLevel === undefined || logLevel === 'none' || logLevel === 'error' || logLevel === 'full');
   }
 }

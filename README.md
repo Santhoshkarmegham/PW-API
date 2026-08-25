@@ -5,7 +5,7 @@ A scenario-scoped API automation framework using Playwright's native `APIRequest
 ## Architecture
 
 ```text
-Feature -> Step -> Integration API Object -> Entity Helper -> Typed Entity
+Feature -> Step -> Integration API Object -> Integration Data -> Typed Entity
                                    |                  |
                                    v                  v
                      Integration Registry -> ApiClient.execute()
@@ -24,6 +24,14 @@ npm install
 ENV=smoke npm test
 ```
 
+Override secrets and logging without editing JSON:
+
+```bash
+ENV=uat CLIENT_ID=... CLIENT_SECRET=... API_USERNAME=... API_PASSWORD=... API_LOG_LEVEL=error npm test
+```
+
+`API_LOG_LEVEL` accepts `full`, `error`, or `none`. Environment variables override values from the selected JSON configuration.
+
 The smoke environment starts `scripts/mock-api.cjs`; no real secrets or remote service are required. To target a real environment, replace placeholder values in `src/config/uat.json` (or add another environment JSON) and run:
 
 ```bash
@@ -34,4 +42,8 @@ For production use, keep secret-bearing environment JSON out of source control o
 
 ## Add an API
 
-Add its request and response entities, one named entry in `integration-client.ts`, an `EntityHelper` mapping, and one method in the single `IntegrationApiObject`. The core API client and config loader remain unchanged.
+Add its request/response model, one named endpoint in `integration-client.ts`, one payload method in `IntegrationData`, and one method in `IntegrationApiObject`. Headers and params also live in `IntegrationData`; the core client remains unchanged.
+
+Runtime response contracts are centralized in `response-schemas.ts`. Every request automatically replaces `apiContext.lastResult`, which steps read through `apiContext.getLastResult<T>()`.
+
+Random test values are available through `IntegrationData.random`, including numbers, strings, emails, UUIDs, booleans, dates, date-times, and times. Prefer explicit payload methods such as `IntegrationData.randomUser()` so generated test data remains easy to understand.

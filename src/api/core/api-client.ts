@@ -10,6 +10,7 @@ export class ApiContext {
   lastResponse?: APIResponse;
   lastResponseBody?: unknown;
   lastStatusCode?: number;
+  lastResult?: ApiResult<unknown>;
   private readonly values = new Map<string, unknown>();
 
   set<T>(key: string, value: T): void {
@@ -20,11 +21,17 @@ export class ApiContext {
     return this.values.get(key) as T | undefined;
   }
 
+  getLastResult<T>(): ApiResult<T> {
+    if (!this.lastResult) throw new Error('API result is unavailable. Trigger the API first.');
+    return this.lastResult as ApiResult<T>;
+  }
+
   clear(): void {
     this.accessToken = undefined;
     this.lastResponse = undefined;
     this.lastResponseBody = undefined;
     this.lastStatusCode = undefined;
+    this.lastResult = undefined;
     this.values.clear();
   }
 }
@@ -37,6 +44,7 @@ export class ApiClient {
   constructor(
     private readonly request: APIRequestContext,
     private readonly context: ApiContext,
+    private readonly logLevel: 'none' | 'error' | 'full' = 'full',
   ) {}
 
   setAccessToken(token: string): void {
@@ -59,7 +67,7 @@ export class ApiClient {
       ...options.headers,
     };
 
-    if (definition.requiresAuth) {
+    if (definition.requiresAuth && !options.skipAuth) {
       if (!this.context.accessToken) {
         throw new Error(
           'Authentication required but access token is unavailable.\nCall the authentication API before executing this request.',
@@ -75,6 +83,7 @@ export class ApiClient {
       params,
       headers,
       requestBody: data,
+      formData: options.form,
     });
 
     try {
@@ -84,6 +93,7 @@ export class ApiClient {
         params,
         // Playwright performs the final JSON.stringify and sets the byte payload.
         data,
+        form: options.form,
         timeout: options.timeout,
         failOnStatusCode: false,
       });
@@ -97,10 +107,12 @@ export class ApiClient {
       this.context.lastResponse = rawResponse;
       this.context.lastResponseBody = body;
       this.context.lastStatusCode = result.status;
+      this.context.lastResult = result as ApiResult<unknown>;
       this.log('API RESPONSE', { status: result.status, response: body });
       return result;
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
+      this.log('API ERROR', { method: definition.method, endpoint: definition.endpoint, reason }, true);
       throw new Error(
         `API request failed:\nMethod: ${definition.method}\nEndpoint: ${definition.endpoint}\nReason: ${reason}`,
         { cause: error },
@@ -131,7 +143,8 @@ export class ApiClient {
     }
   }
 
-  private log(title: string, value: unknown): void {
+  private log(title: string, value: unknown, isError = false): void {
+    if (this.logLevel === 'none' || (this.logLevel === 'error' && !isError)) return;
     const line = '='.repeat(48);
     console.log(`${line}\n${title}\n${line}\n${JSON.stringify(this.mask(value), null, 2)}\n${line}`);
   }

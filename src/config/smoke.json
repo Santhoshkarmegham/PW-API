@@ -3,5 +3,6 @@
   "clientId": "smoke-client-id",
   "clientSecret": "smoke-client-secret",
   "username": "smoke-user",
-  "password": "smoke-password"
+  "password": "smoke-password",
+  "apiLogLevel": "full"
 }

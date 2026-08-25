@@ -6,8 +6,5 @@ export interface CreateCustomerResponse {
   createdAt: string;
 }
 
-export interface ApiErrorResponse {
-  message: string;
-}
-
-export type CreateCustomerResult = CreateCustomerResponse | ApiErrorResponse;
+export type CreateCustomerResult = CreateCustomerResponse | BaseErrorResponse;
+import type { BaseErrorResponse } from './base-error-response.entity';

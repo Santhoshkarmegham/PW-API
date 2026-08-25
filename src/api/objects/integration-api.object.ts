@@ -6,8 +6,29 @@ import type { AuthRequest } from '../entities/requests/auth-request.entity';
 import type { CreateCustomerRequest } from '../entities/requests/customer-request.entity';
 import type { AuthResponse } from '../entities/responses/auth-response.entity';
 import type { CreateCustomerResult } from '../entities/responses/customer-response.entity';
-import { EntityHelper } from '../helpers/entity-helper';
-import { IntegrationRequestValues } from '../helpers/integration-request-values';
+import { IntegrationData } from '../helpers/integration-data';
+import type {
+  AppointmentRequest,
+  PatchAppointmentRequest,
+  UpdateAppointmentRequest,
+} from '../entities/requests/appointment-request.entity';
+import type {
+  AppointmentListResponse,
+  AppointmentOperationResponse,
+  AppointmentResponse,
+} from '../entities/responses/appointment-response.entity';
+import type {
+  CreateBookingRequest,
+  CreateUserRequest,
+  ReserveBookingRequest,
+} from '../entities/requests/user-booking-request.entity';
+import type {
+  BookingResponse,
+  SlotListResponse,
+  UserResponse,
+  UserSearchResponse,
+} from '../entities/responses/user-booking-response.entity';
+import type { BaseErrorResponse } from '../entities/responses/base-error-response.entity';
 
 /**
  * The single API POM for this integration. Add methods such as getAppointments(),
@@ -16,19 +37,18 @@ import { IntegrationRequestValues } from '../helpers/integration-request-values'
 export class IntegrationApiObject {
   constructor(
     private readonly apiClient: ApiClient,
-    private readonly entityHelper: EntityHelper,
+    private readonly data: IntegrationData,
     private readonly validator: ApiResponseValidator,
-    private readonly requestValues: IntegrationRequestValues,
   ) {}
 
   async generateToken(): Promise<ApiResult<AuthResponse>> {
-    const payload = this.entityHelper.createAuthRequest();
+    const payload = this.data.auth();
     const result = await this.apiClient.execute<AuthRequest, AuthResponse>(
       IntegrationClient.auth.generateToken,
       {
         data: payload,
-        headers: this.requestValues.headers.standard('generate-token'),
-        params: this.requestValues.params.authentication(),
+        headers: this.data.headers.standard('generate-token'),
+        params: this.data.params.authentication(),
       },
     );
     this.validator.validateStatus(result.status, 200);
@@ -38,39 +58,233 @@ export class IntegrationApiObject {
     return result;
   }
 
-  async createCustomerWithValidData(): Promise<ApiResult<CreateCustomerResult>> {
-    const payload = this.entityHelper.createValidCustomerRequest();
-    return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(
-      IntegrationClient.customer.create,
-      {
-        data: payload,
-        headers: this.requestValues.headers.standard('create-customer'),
-        params: this.requestValues.params.customer(),
-      },
-    );
+  async generateTokenWithInvalidCredentials(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<AuthRequest, BaseErrorResponse>(IntegrationClient.auth.generateToken, {
+      data: this.data.invalidAuth(),
+      headers: this.data.headers.standard('invalid-token'),
+      params: this.data.params.authentication(),
+    });
   }
 
-  async createCustomerWithoutAuth(): Promise<ApiResult<CreateCustomerResult>> {
-    const payload = this.entityHelper.createValidCustomerRequest();
+  async createCustomerWithValidData(
+    includeAuthentication = true,
+  ): Promise<ApiResult<CreateCustomerResult>> {
+    const payload = this.data.validCustomer();
+    const definition = includeAuthentication
+      ? IntegrationClient.customer.create
+      : IntegrationClient.customer.createWithoutAuth;
     return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(
-      IntegrationClient.customer.createWithoutAuth,
+      definition,
       {
         data: payload,
-        headers: this.requestValues.headers.standard('create-customer-no-auth'),
-        params: this.requestValues.params.customer('negative-test'),
+        headers: this.data.headers.standard(
+          includeAuthentication ? 'create-customer' : 'create-customer-no-auth',
+        ),
+        params: this.data.params.customer(
+          includeAuthentication ? 'bdd' : 'negative-test',
+        ),
       },
     );
   }
 
   async createCustomerWithInvalidData(): Promise<ApiResult<CreateCustomerResult>> {
-    const payload = this.entityHelper.createInvalidCustomerRequest();
+    const payload = this.data.invalidCustomer();
     return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(
       IntegrationClient.customer.create,
       {
         data: payload,
-        headers: this.requestValues.headers.standard('create-customer-invalid'),
-        params: this.requestValues.params.customer('negative-test'),
+        headers: this.data.headers.standard('create-customer-invalid'),
+        params: this.data.params.customer('negative-test'),
       },
     );
+  }
+
+  async getAppointments(customerId: string, date: string): Promise<ApiResult<AppointmentListResponse>> {
+    return this.apiClient.execute<never, AppointmentListResponse>(IntegrationClient.appointment.getAll, {
+      headers: this.data.headers.appointment('get-appointments'),
+      params: this.data.params.appointments(customerId, date),
+    });
+  }
+
+  async createAppointment(
+    customerId: string,
+    date: string,
+    slot: string,
+  ): Promise<ApiResult<AppointmentResponse>> {
+    const payload = this.data.appointment(customerId, date, slot);
+    return this.apiClient.execute<AppointmentRequest, AppointmentResponse>(
+      IntegrationClient.appointment.create,
+      {
+        data: payload,
+        headers: this.data.headers.appointment('create-appointment'),
+      },
+    );
+  }
+
+  async createAppointmentFromForm(
+    customerId: string,
+    date: string,
+    slot: string,
+  ): Promise<ApiResult<AppointmentResponse>> {
+    return this.apiClient.execute<never, AppointmentResponse>(IntegrationClient.appointment.createFromForm, {
+      form: this.data.appointmentForm(customerId, date, slot),
+      headers: this.data.headers.appointment('create-appointment-form'),
+    });
+  }
+
+  async updateAppointment(
+    appointmentId: string,
+    date: string,
+    slot: string,
+  ): Promise<ApiResult<AppointmentOperationResponse>> {
+    const payload = this.data.updateAppointment(date, slot);
+    return this.apiClient.execute<UpdateAppointmentRequest, AppointmentOperationResponse>(
+      IntegrationClient.appointment.update,
+      {
+        data: payload,
+        params: this.data.params.appointmentById(appointmentId),
+        headers: this.data.headers.appointment('update-appointment'),
+      },
+    );
+  }
+
+  async patchAppointment(
+    appointmentId: string,
+    reason: string,
+  ): Promise<ApiResult<AppointmentOperationResponse>> {
+    const payload = this.data.patchAppointment(reason);
+    return this.apiClient.execute<PatchAppointmentRequest, AppointmentOperationResponse>(
+      IntegrationClient.appointment.patch,
+      {
+        data: payload,
+        params: this.data.params.appointmentById(appointmentId),
+        headers: this.data.headers.appointment('patch-appointment'),
+      },
+    );
+  }
+
+  async deleteAppointment(appointmentId: string): Promise<ApiResult<AppointmentOperationResponse>> {
+    return this.apiClient.execute<never, AppointmentOperationResponse>(IntegrationClient.appointment.delete, {
+      params: this.data.params.appointmentById(appointmentId),
+      headers: this.data.headers.appointment('delete-appointment'),
+    });
+  }
+
+  async getAppointmentsWithoutAuth(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<never, BaseErrorResponse>(IntegrationClient.appointment.getAll, {
+      params: this.data.params.appointments('CUST-NEGATIVE'),
+      headers: this.data.headers.appointment('get-appointments-no-auth'),
+      skipAuth: true,
+    });
+  }
+
+  async createInvalidAppointment(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<AppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.create, {
+      data: this.data.appointment('', '', ''),
+      headers: this.data.headers.appointment('create-invalid-appointment'),
+    });
+  }
+
+  async updateAppointmentWithoutId(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<UpdateAppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.update, {
+      data: this.data.updateAppointment('2026-10-10', '10:00'),
+      headers: this.data.headers.appointment('update-without-id'),
+    });
+  }
+
+  async deleteUnknownAppointment(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<never, BaseErrorResponse>(IntegrationClient.appointment.delete, {
+      params: this.data.params.appointmentById('UNKNOWN'),
+      headers: this.data.headers.appointment('delete-unknown-appointment'),
+    });
+  }
+
+  async createUser(firstName: string, lastName: string, email: string): Promise<ApiResult<UserResponse>> {
+    const payload = this.data.user(firstName, lastName, email);
+    return this.apiClient.execute<CreateUserRequest, UserResponse>(IntegrationClient.user.create, {
+      data: payload,
+      headers: this.data.headers.standard('create-user'),
+    });
+  }
+
+  async createRandomUser(): Promise<ApiResult<UserResponse>> {
+    const payload = this.data.randomUser();
+    return this.apiClient.execute<CreateUserRequest, UserResponse>(IntegrationClient.user.create, {
+      data: payload,
+      headers: this.data.headers.standard('create-random-user'),
+    });
+  }
+
+  async searchUsers(searchText: string): Promise<ApiResult<UserSearchResponse>> {
+    return this.apiClient.execute<never, UserSearchResponse>(IntegrationClient.user.search, {
+      params: this.data.params.userSearch(searchText),
+      headers: this.data.headers.standard('search-users'),
+    });
+  }
+
+  async getAvailableSlots(appointmentId: string, date: string): Promise<ApiResult<SlotListResponse>> {
+    return this.apiClient.execute<never, SlotListResponse>(IntegrationClient.slot.getAvailable, {
+      params: this.data.params.availableSlots(appointmentId, date),
+      headers: this.data.headers.appointment('get-available-slots'),
+    });
+  }
+
+  async createBooking(
+    userId: string,
+    appointmentId: string,
+    slotId: string,
+  ): Promise<ApiResult<BookingResponse>> {
+    const payload = this.data.booking(userId, appointmentId, slotId);
+    return this.apiClient.execute<CreateBookingRequest, BookingResponse>(IntegrationClient.booking.create, {
+      data: payload,
+      headers: this.data.headers.standard('create-booking'),
+    });
+  }
+
+  async reserveBooking(
+    bookingId: string,
+    reference: string,
+  ): Promise<ApiResult<BookingResponse>> {
+    const payload = this.data.reservation(reference);
+    return this.apiClient.execute<ReserveBookingRequest, BookingResponse>(IntegrationClient.booking.reserve, {
+      data: payload,
+      params: this.data.params.bookingById(bookingId),
+      headers: this.data.headers.standard('reserve-booking'),
+    });
+  }
+
+  async createInvalidUser(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<CreateUserRequest, BaseErrorResponse>(IntegrationClient.user.create, {
+      data: this.data.user('', '', 'not-an-email'),
+      headers: this.data.headers.standard('create-invalid-user'),
+    });
+  }
+
+  async searchUsersWithoutQuery(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<never, BaseErrorResponse>(IntegrationClient.user.search, {
+      headers: this.data.headers.standard('search-without-query'),
+    });
+  }
+
+  async getSlotsForUnknownAppointment(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<never, BaseErrorResponse>(IntegrationClient.slot.getAvailable, {
+      params: this.data.params.availableSlots('UNKNOWN', '2026-10-10'),
+      headers: this.data.headers.appointment('slots-unknown-appointment'),
+    });
+  }
+
+  async createInvalidBooking(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<CreateBookingRequest, BaseErrorResponse>(IntegrationClient.booking.create, {
+      data: this.data.booking('', '', ''),
+      headers: this.data.headers.standard('create-invalid-booking'),
+    });
+  }
+
+  async reserveUnknownBooking(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<ReserveBookingRequest, BaseErrorResponse>(IntegrationClient.booking.reserve, {
+      data: this.data.reservation('REF-UNKNOWN'),
+      params: this.data.params.bookingById('UNKNOWN'),
+      headers: this.data.headers.standard('reserve-unknown-booking'),
+    });
   }
 }

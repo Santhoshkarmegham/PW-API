@@ -1,15 +1,13 @@
 import { test as bddTest } from 'playwright-bdd';
 import { ApiClient, ApiContext } from '../api/core/api-client';
 import { ApiResponseValidator } from '../api/core/api-response-validator';
-import { EntityHelper } from '../api/helpers/entity-helper';
-import { IntegrationRequestValues } from '../api/helpers/integration-request-values';
+import { IntegrationData } from '../api/helpers/integration-data';
 import { IntegrationApiObject } from '../api/objects/integration-api.object';
 import { ConfigLoader } from '../config/config-loader';
 
 export interface ApiFixtures {
   apiContext: ApiContext;
-  entityHelper: EntityHelper;
-  requestValues: IntegrationRequestValues;
+  integrationData: IntegrationData;
   automationApiClient: ApiClient;
   responseValidator: ApiResponseValidator;
   integrationApi: IntegrationApiObject;
@@ -24,11 +22,10 @@ export const apiFixtures: ApiFixtureDefinitions = {
     await use(context);
     context.clear();
   },
-  entityHelper: async ({}, use) => {
+  integrationData: async ({}, use) => {
     const loader = new ConfigLoader();
-    await use(new EntityHelper(loader.values));
+    await use(new IntegrationData(loader.values));
   },
-  requestValues: async ({}, use) => use(new IntegrationRequestValues()),
   responseValidator: async ({}, use) => use(new ApiResponseValidator()),
   automationApiClient: async ({ playwright, apiContext }, use) => {
     const loader = new ConfigLoader();
@@ -36,11 +33,11 @@ export const apiFixtures: ApiFixtureDefinitions = {
       baseURL: loader.get('baseUrl'),
       extraHTTPHeaders: { Accept: 'application/json' },
     });
-    await use(new ApiClient(requestContext, apiContext));
+    await use(new ApiClient(requestContext, apiContext, loader.values.apiLogLevel ?? 'full'));
     await requestContext.dispose();
   },
   integrationApi: async (
-    { automationApiClient, entityHelper, responseValidator, requestValues },
+    { automationApiClient, integrationData, responseValidator },
     use,
-  ) => use(new IntegrationApiObject(automationApiClient, entityHelper, responseValidator, requestValues)),
+  ) => use(new IntegrationApiObject(automationApiClient, integrationData, responseValidator)),
 };

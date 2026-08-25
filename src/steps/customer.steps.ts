@@ -1,58 +1,48 @@
 import type { ApiResult } from '../types/api.types';
 import type { CreateCustomerRequest } from '../api/entities/requests/customer-request.entity';
 import type {
-  ApiErrorResponse,
   CreateCustomerResponse,
   CreateCustomerResult,
 } from '../api/entities/responses/customer-response.entity';
+import type { BaseErrorResponse } from '../api/entities/responses/base-error-response.entity';
+import { ResponseSchemas } from '../api/entities/responses/response-schemas';
 import { Given, When, Then } from '../../bdd.config';
 
-Given('customer request data {string} is available', async ({ entityHelper, apiContext }, scenarioName) => {
+Given('customer request data {string} is available', async ({ integrationData, apiContext }, scenarioName) => {
+  const inputType = scenarioName.toLowerCase();
   let request: CreateCustomerRequest;
-  switch (scenarioName) {
-    case 'ValidData':
-    case 'NoAuth':
-      request = entityHelper.createValidCustomerRequest();
-      break;
-    case 'InvalidData':
-      request = entityHelper.createInvalidCustomerRequest();
-      break;
-    default:
-      throw new Error(`Unknown input type "${scenarioName}".`);
+  if (inputType.includes('invalid')) {
+    request = integrationData.invalidCustomer();
+  } else if (inputType.includes('validdata') || inputType.includes('noauth')) {
+    request = integrationData.validCustomer();
+  } else {
+    throw new Error(`Unknown input type "${scenarioName}".`);
   }
   apiContext.set<CreateCustomerRequest>('customerRequest', request);
 });
 
 When('I send a request to create a customer {string}', async ({ integrationApi, apiContext }, scenarioName) => {
+  const inputType = scenarioName.toLowerCase();
   let result: ApiResult<CreateCustomerResult>;
-  switch (scenarioName) {
-    case 'ValidData':
-      result = await integrationApi.createCustomerWithValidData();
-      break;
-    case 'NoAuth':
-      result = await integrationApi.createCustomerWithoutAuth();
-      break;
-    case 'InvalidData':
-      result = await integrationApi.createCustomerWithInvalidData();
-      break;
-    default:
-      throw new Error(`Unknown input type "${scenarioName}".`);
+  if (inputType.includes('invalid')) {
+    result = await integrationApi.createCustomerWithInvalidData();
+  } else if (inputType.includes('validdata') || inputType.includes('noauth')) {
+    result = await integrationApi.createCustomerWithValidData(!inputType.includes('noauth'));
+  } else {
+    throw new Error(`Unknown input type "${scenarioName}".`);
   }
-  apiContext.set<ApiResult<CreateCustomerResult>>('customerResult', result);
+  // ApiClient stores the result in the scenario-scoped apiContext.lastResult.
 });
 
 Then(
   'the create customer {string} response with status {int} should be valid',
   async ({ apiContext, responseValidator }, responseType, expectedStatus) => {
-  const result = apiContext.get<ApiResult<CreateCustomerResult>>('customerResult');
-  if (!result) throw new Error('Customer result is unavailable. Execute the create-customer action first.');
+  const result = apiContext.getLastResult<CreateCustomerResult>();
   responseValidator.validateStatus(result.status, expectedStatus);
 
   if (responseType === 'success') {
     const body = result.body as CreateCustomerResponse;
-    responseValidator.validateFieldTypes(body, {
-      id: 'string', firstName: 'string', lastName: 'string', email: 'string', createdAt: 'string',
-    });
+    responseValidator.validate(body, ResponseSchemas.customer);
     responseValidator.validateNotEmpty(body.id);
     const request = apiContext.get<CreateCustomerRequest>('customerRequest');
     if (!request) throw new Error('Customer request data is unavailable.');
@@ -63,9 +53,8 @@ Then(
   }
 
   if (responseType === 'error') {
-    const body = result.body as ApiErrorResponse;
-    responseValidator.validateFieldTypes(body, { message: 'string' });
-    responseValidator.validateNotEmpty(body.message);
+    const body = result.body as BaseErrorResponse;
+    responseValidator.validateBaseErrorResponse(body);
     return;
   }
   throw new Error(`Unknown response type "${responseType}". Expected success or error.`);
