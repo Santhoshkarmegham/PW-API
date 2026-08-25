@@ -15,6 +15,16 @@ When('I request an access token', async ({ integrationApi, apiContext }) => {
   await integrationApi.generateToken();
 });
 
+When('I request an access token with invalid credentials', async ({ integrationApi }) => {
+  await integrationApi.generateTokenWithInvalidCredentials();
+});
+
+Then('the authentication error response status should be {int}', async ({ apiContext, responseValidator }, status) => {
+  const result = apiContext.getLastResult<unknown>();
+  responseValidator.validateStatus(result.status, status);
+  responseValidator.validateBaseErrorResponse(result.body);
+});
+
 Then('the authentication response should be valid', async ({ apiContext, automationApiClient, responseValidator }) => {
   const result = apiContext.getLastResult<AuthResponse>();
   responseValidator.validateStatus(result.status, 200);

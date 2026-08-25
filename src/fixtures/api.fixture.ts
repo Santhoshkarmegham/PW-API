@@ -11,6 +11,7 @@ export interface ApiFixtures {
   automationApiClient: ApiClient;
   responseValidator: ApiResponseValidator;
   integrationApi: IntegrationApiObject;
+  authenticateApi: void;
 }
 
 type ApiFixtureDefinitions = Parameters<typeof bddTest.extend<ApiFixtures>>[0];
@@ -40,4 +41,12 @@ export const apiFixtures: ApiFixtureDefinitions = {
     { automationApiClient, integrationData, responseValidator },
     use,
   ) => use(new IntegrationApiObject(automationApiClient, integrationData, responseValidator)),
+  authenticateApi: [
+    async ({ integrationApi }, use) => {
+      // Runs before every scenario. ApiClient stores the token in scenario-scoped context.
+      await integrationApi.generateToken();
+      await use();
+    },
+    { auto: true },
+  ],
 };

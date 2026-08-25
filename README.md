@@ -46,4 +46,6 @@ Add its request/response model, one named endpoint in `integration-client.ts`, o
 
 Runtime response contracts are centralized in `response-schemas.ts`. Every request automatically replaces `apiContext.lastResult`, which steps read through `apiContext.getLastResult<T>()`.
 
+The automatic `authenticateApi` fixture calls the token endpoint before every scenario. `ApiClient` stores the token in scenario-scoped context and automatically sends `Authorization: Bearer <token>` for every endpoint whose definition has `requiresAuth: true`.
+
 Random test values are available through `IntegrationData.random`, including numbers, strings, emails, UUIDs, booleans, dates, date-times, and times. Prefer explicit payload methods such as `IntegrationData.randomUser()` so generated test data remains easy to understand.

@@ -81,6 +81,20 @@ export class IntegrationData {
     return request;
   }
 
+  customerWithEmail(email: string): CreateCustomerRequest {
+    const request = this.validCustomer();
+    request.email = email;
+    return request;
+  }
+
+  randomCustomer(): CreateCustomerRequest {
+    const request = new CreateCustomerRequest();
+    request.firstName = `Customer${this.random.randomString(5)}`;
+    request.lastName = `Test${this.random.randomString(5)}`;
+    request.email = this.random.randomEmail('customer');
+    return request;
+  }
+
   appointment(customerId: string, date: string, slot: string): AppointmentRequest {
     const request = new AppointmentRequest();
     request.customerId = customerId;

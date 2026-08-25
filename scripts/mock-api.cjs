@@ -55,6 +55,12 @@ const server = http.createServer(async (request, response) => {
       if (!body.firstName || !body.lastName || !body.email) {
         return send(response, 400, { message: 'Invalid customer data' });
       }
+      if (!String(body.email).includes('@')) {
+        return send(response, 400, { message: 'Invalid customer email' });
+      }
+      if (body.email === 'duplicate@example.com') {
+        return send(response, 409, { message: 'Customer already exists' });
+      }
       return send(response, 201, { id: randomUUID(), ...body, createdAt: new Date().toISOString() });
     }
 
@@ -80,6 +86,12 @@ const server = http.createServer(async (request, response) => {
         if (!body.customerId || !body.date || !body.slot) {
           return send(response, 400, { message: 'Invalid appointment data' });
         }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+          return send(response, 400, { message: 'Invalid appointment date' });
+        }
+        if (!/^\d{2}:\d{2}$/.test(body.slot)) {
+          return send(response, 400, { message: 'Invalid appointment slot' });
+        }
         return send(response, 201, { id: randomUUID(), ...body });
       }
       if (request.method === 'PUT') {
@@ -87,10 +99,16 @@ const server = http.createServer(async (request, response) => {
         if (!url.searchParams.get('appointmentId')) {
           return send(response, 400, { message: 'appointmentId is required' });
         }
+        if (appointmentId === 'UNKNOWN') {
+          return send(response, 404, { message: 'Appointment not found' });
+        }
         return send(response, 200, { message: 'Appointment updated', id: appointmentId });
       }
       if (request.method === 'PATCH') {
         await readJson(request);
+        if (appointmentId === 'UNKNOWN') {
+          return send(response, 404, { message: 'Appointment not found' });
+        }
         return send(response, 200, { message: 'Appointment patched', id: appointmentId });
       }
       if (request.method === 'DELETE') {

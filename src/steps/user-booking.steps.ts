@@ -65,3 +65,18 @@ Then(
     }
   },
 );
+
+When('I trigger journey negative case {string}', async ({ integrationApi }, inputType) => {
+  if (inputType === 'InvalidUser') await integrationApi.createInvalidUser();
+  else if (inputType === 'MissingSearch') await integrationApi.searchUsersWithoutQuery();
+  else if (inputType === 'UnknownSlots') await integrationApi.getSlotsForUnknownAppointment();
+  else if (inputType === 'InvalidBooking') await integrationApi.createInvalidBooking();
+  else if (inputType === 'UnknownBooking') await integrationApi.reserveUnknownBooking();
+  else throw new Error(`Unknown journey negative case "${inputType}".`);
+});
+
+Then('the journey error response status should be {int}', async ({ apiContext, responseValidator }, status) => {
+  const result = apiContext.getLastResult<unknown>();
+  responseValidator.validateStatus(result.status, status);
+  responseValidator.validateBaseErrorResponse(result.body);
+});

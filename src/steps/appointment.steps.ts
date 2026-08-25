@@ -64,3 +64,22 @@ Then(
     }
   },
 );
+
+When('I trigger appointment negative case {string}', async ({ integrationApi }, inputType) => {
+  if (inputType === 'NoAuth') await integrationApi.getAppointmentsWithoutAuth();
+  else if (inputType === 'InvalidPayload') await integrationApi.createInvalidAppointment();
+  else if (inputType === 'MissingCustomer') await integrationApi.createAppointmentWithMissingCustomer();
+  else if (inputType === 'InvalidDate') await integrationApi.createAppointmentWithInvalidDate();
+  else if (inputType === 'InvalidSlot') await integrationApi.createAppointmentWithInvalidSlot();
+  else if (inputType === 'MissingId') await integrationApi.updateAppointmentWithoutId();
+  else if (inputType === 'UpdateNotFound') await integrationApi.updateUnknownAppointment();
+  else if (inputType === 'PatchNotFound') await integrationApi.patchUnknownAppointment();
+  else if (inputType === 'NotFound') await integrationApi.deleteUnknownAppointment();
+  else throw new Error(`Unknown appointment negative case "${inputType}".`);
+});
+
+Then('the appointment error response status should be {int}', async ({ apiContext, responseValidator }, status) => {
+  const result = apiContext.getLastResult<unknown>();
+  responseValidator.validateStatus(result.status, status);
+  responseValidator.validateBaseErrorResponse(result.body);
+});

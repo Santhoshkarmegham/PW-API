@@ -1,8 +1,5 @@
 Feature: Appointment API request methods
 
-  Background:
-    Given I have a valid access token
-
   @api @get
   Scenario Outline: GET appointments using headers and query parameters
     When I get appointments for customer '<customerId>' on '<date>'
@@ -62,3 +59,20 @@ Feature: Appointment API request methods
       | appointmentId |
       | APT-1001      |
       | APT-1002      |
+
+  @api @negative
+  Scenario Outline: Reject invalid appointment requests - <inputType>
+    When I trigger appointment negative case '<inputType>'
+    Then the appointment error response status should be <status>
+
+    Examples:
+      | inputType      | status |
+      | NoAuth         | 401    |
+      | InvalidPayload | 400    |
+      | MissingCustomer | 400   |
+      | InvalidDate    | 400    |
+      | InvalidSlot    | 400    |
+      | MissingId      | 400    |
+      | UpdateNotFound | 404    |
+      | PatchNotFound  | 404    |
+      | NotFound       | 404    |

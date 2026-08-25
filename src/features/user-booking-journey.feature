@@ -1,8 +1,5 @@
 Feature: User and booking API journey
 
-  Background:
-    Given I have a valid access token
-
   @api @user @post
   Scenario Outline: Create a user
     When I create user '<firstName>' '<lastName>' with email '<email>'
@@ -67,3 +64,16 @@ Feature: User and booking API journey
       | bookingId | reference |
       | BOOK-101  | REF-9001  |
       | BOOK-102  | REF-9002  |
+
+  @api @negative
+  Scenario Outline: Reject invalid user and booking requests - <inputType>
+    When I trigger journey negative case '<inputType>'
+    Then the journey error response status should be <status>
+
+    Examples:
+      | inputType      | status |
+      | InvalidUser    | 400    |
+      | MissingSearch  | 400    |
+      | UnknownSlots   | 404    |
+      | InvalidBooking | 400    |
+      | UnknownBooking | 404    |

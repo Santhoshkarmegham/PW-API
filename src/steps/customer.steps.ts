@@ -10,9 +10,16 @@ import { Given, When, Then } from '../../bdd.config';
 
 Given('customer request data {string} is available', async ({ integrationData, apiContext }, scenarioName) => {
   const inputType = scenarioName.toLowerCase();
+  apiContext.set('customerInputType', inputType);
   let request: CreateCustomerRequest;
-  if (inputType.includes('invalid')) {
+  if (inputType.includes('missingemail') || inputType === 'invaliddata') {
     request = integrationData.invalidCustomer();
+  } else if (inputType.includes('invalidemail')) {
+    request = integrationData.customerWithEmail('invalid-email');
+  } else if (inputType.includes('duplicate')) {
+    request = integrationData.customerWithEmail('duplicate@example.com');
+  } else if (inputType.includes('random')) {
+    request = integrationData.randomCustomer();
   } else if (inputType.includes('validdata') || inputType.includes('noauth')) {
     request = integrationData.validCustomer();
   } else {
@@ -24,8 +31,14 @@ Given('customer request data {string} is available', async ({ integrationData, a
 When('I send a request to create a customer {string}', async ({ integrationApi, apiContext }, scenarioName) => {
   const inputType = scenarioName.toLowerCase();
   let result: ApiResult<CreateCustomerResult>;
-  if (inputType.includes('invalid')) {
+  if (inputType.includes('missingemail') || inputType === 'invaliddata') {
     result = await integrationApi.createCustomerWithInvalidData();
+  } else if (inputType.includes('invalidemail')) {
+    result = await integrationApi.createCustomerWithInvalidEmail();
+  } else if (inputType.includes('duplicate')) {
+    result = await integrationApi.createDuplicateCustomer();
+  } else if (inputType.includes('random')) {
+    result = await integrationApi.createCustomerWithRandomData();
   } else if (inputType.includes('validdata') || inputType.includes('noauth')) {
     result = await integrationApi.createCustomerWithValidData(!inputType.includes('noauth'));
   } else {
@@ -44,6 +57,7 @@ Then(
     const body = result.body as CreateCustomerResponse;
     responseValidator.validate(body, ResponseSchemas.customer);
     responseValidator.validateNotEmpty(body.id);
+    if (apiContext.get<string>('customerInputType')?.includes('random')) return;
     const request = apiContext.get<CreateCustomerRequest>('customerRequest');
     if (!request) throw new Error('Customer request data is unavailable.');
     responseValidator.validateEquals(body.firstName, request.firstName);

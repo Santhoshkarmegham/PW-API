@@ -99,6 +99,27 @@ export class IntegrationApiObject {
     );
   }
 
+  async createCustomerWithRandomData(): Promise<ApiResult<CreateCustomerResult>> {
+    return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(IntegrationClient.customer.create, {
+      data: this.data.randomCustomer(),
+      headers: this.data.headers.standard('create-random-customer'),
+    });
+  }
+
+  async createCustomerWithInvalidEmail(): Promise<ApiResult<CreateCustomerResult>> {
+    return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(IntegrationClient.customer.create, {
+      data: this.data.customerWithEmail('invalid-email'),
+      headers: this.data.headers.standard('create-customer-invalid-email'),
+    });
+  }
+
+  async createDuplicateCustomer(): Promise<ApiResult<CreateCustomerResult>> {
+    return this.apiClient.execute<CreateCustomerRequest, CreateCustomerResult>(IntegrationClient.customer.create, {
+      data: this.data.customerWithEmail('duplicate@example.com'),
+      headers: this.data.headers.standard('create-duplicate-customer'),
+    });
+  }
+
   async getAppointments(customerId: string, date: string): Promise<ApiResult<AppointmentListResponse>> {
     return this.apiClient.execute<never, AppointmentListResponse>(IntegrationClient.appointment.getAll, {
       headers: this.data.headers.appointment('get-appointments'),
@@ -196,6 +217,40 @@ export class IntegrationApiObject {
     return this.apiClient.execute<never, BaseErrorResponse>(IntegrationClient.appointment.delete, {
       params: this.data.params.appointmentById('UNKNOWN'),
       headers: this.data.headers.appointment('delete-unknown-appointment'),
+    });
+  }
+
+  async createAppointmentWithMissingCustomer(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.createInvalidAppointment();
+  }
+
+  async createAppointmentWithInvalidDate(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<AppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.create, {
+      data: this.data.appointment('CUST-1001', 'invalid-date', '10:00'),
+      headers: this.data.headers.appointment('appointment-invalid-date'),
+    });
+  }
+
+  async createAppointmentWithInvalidSlot(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<AppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.create, {
+      data: this.data.appointment('CUST-1001', '2026-10-10', 'invalid-slot'),
+      headers: this.data.headers.appointment('appointment-invalid-slot'),
+    });
+  }
+
+  async updateUnknownAppointment(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<UpdateAppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.update, {
+      data: this.data.updateAppointment('2026-10-10', '10:00'),
+      params: this.data.params.appointmentById('UNKNOWN'),
+      headers: this.data.headers.appointment('update-unknown-appointment'),
+    });
+  }
+
+  async patchUnknownAppointment(): Promise<ApiResult<BaseErrorResponse>> {
+    return this.apiClient.execute<PatchAppointmentRequest, BaseErrorResponse>(IntegrationClient.appointment.patch, {
+      data: this.data.patchAppointment('Updated reason'),
+      params: this.data.params.appointmentById('UNKNOWN'),
+      headers: this.data.headers.appointment('patch-unknown-appointment'),
     });
   }
 

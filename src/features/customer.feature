@@ -1,8 +1,5 @@
 Feature: Customer API
 
-  Background:
-    Given I have a valid access token
-
   @api @smoke
   Scenario Outline: Create a customer - <inputType>
     Given customer request data '<inputType>' is available
@@ -11,6 +8,9 @@ Feature: Customer API
 
     Examples:
       | inputType   | responseType | status |
-      | ValidData   | success      | 201    |
-      | NoAuth      | error        | 401    |
-      | InvalidData | error        | 400    |
+      | ValidData         | success | 201 |
+      | ValidRandom       | success | 201 |
+      | NoAuth            | error   | 401 |
+      | MissingEmail      | error   | 400 |
+      | InvalidEmail      | error   | 400 |
+      | DuplicateCustomer | error   | 409 |
