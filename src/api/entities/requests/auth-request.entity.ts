@@ -1,4 +1,4 @@
-export interface AuthRequest {
-  clientId: string;
-  clientSecret: string;
+export class AuthRequest {
+  clientId = '';
+  clientSecret = '';
 }

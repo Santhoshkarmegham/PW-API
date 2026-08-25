@@ -4,7 +4,13 @@ Feature: Customer API
     Given I have a valid access token
 
   @api @smoke
-  Scenario: Create a customer
-    When I send a request to create a customer
-    Then the API response status should be 201
-    And the customer should be created successfully
+  Scenario Outline: Create a customer - <inputType>
+    Given customer request data '<inputType>' is available
+    When I send a request to create a customer '<inputType>'
+    Then the create customer '<responseType>' response with status <status> should be valid
+
+    Examples:
+      | inputType   | responseType | status |
+      | ValidData   | success      | 201    |
+      | NoAuth      | error        | 401    |
+      | InvalidData | error        | 400    |

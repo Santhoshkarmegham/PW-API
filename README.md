@@ -1,14 +1,14 @@
 # Playwright-BDD API framework
 
-A scenario-scoped API automation framework using Playwright's native `APIRequestContext` and one generic `ApiWrapper.execute()` method.
+A scenario-scoped API automation framework using Playwright's native `APIRequestContext` and one generic `ApiClient.execute()` method.
 
 ## Architecture
 
 ```text
-Feature -> Step -> API Object -> Entity Helper -> Typed Entity
+Feature -> Step -> Integration API Object -> Entity Helper -> Typed Entity
                                    |                  |
                                    v                  v
-                            API Definition -> ApiWrapper.execute()
+                     Integration Registry -> ApiClient.execute()
                                                    |
                                                    v
                                       APIRequestContext -> ApiResult<T>
@@ -34,4 +34,4 @@ For production use, keep secret-bearing environment JSON out of source control o
 
 ## Add an API
 
-Add its request and response entities, definition, test-data mapping, API object method, BDD steps, and feature. The core wrapper, token manager, and config loader remain unchanged.
+Add its request and response entities, one named entry in `integration-client.ts`, an `EntityHelper` mapping, and one method in the single `IntegrationApiObject`. The core API client and config loader remain unchanged.

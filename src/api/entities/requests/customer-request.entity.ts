@@ -1,5 +1,5 @@
-export interface CreateCustomerRequest {
-  firstName: string;
-  lastName: string;
-  email: string;
+export class CreateCustomerRequest {
+  firstName = '';
+  lastName = '';
+  email = '';
 }

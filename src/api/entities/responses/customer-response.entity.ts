@@ -5,3 +5,9 @@ export interface CreateCustomerResponse {
   email: string;
   createdAt: string;
 }
+
+export interface ApiErrorResponse {
+  message: string;
+}
+
+export type CreateCustomerResult = CreateCustomerResponse | ApiErrorResponse;

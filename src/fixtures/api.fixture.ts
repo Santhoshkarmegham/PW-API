@@ -1,49 +1,46 @@
-import { test as base, createBdd } from 'playwright-bdd';
-import { ApiScenarioContext } from '../api/core/api-context';
-import { ApiRequestBuilder } from '../api/core/api-request-builder';
+import { test as bddTest } from 'playwright-bdd';
+import { ApiClient, ApiContext } from '../api/core/api-client';
 import { ApiResponseValidator } from '../api/core/api-response-validator';
-import { ApiWrapper } from '../api/core/api-wrapper';
-import { TokenManager } from '../api/core/token-manager';
 import { EntityHelper } from '../api/helpers/entity-helper';
-import { AuthApiObject } from '../api/objects/auth-api.object';
-import { CustomerApiObject } from '../api/objects/customer-api.object';
+import { IntegrationRequestValues } from '../api/helpers/integration-request-values';
+import { IntegrationApiObject } from '../api/objects/integration-api.object';
 import { ConfigLoader } from '../config/config-loader';
 
 export interface ApiFixtures {
-  apiContext: ApiScenarioContext;
-  tokenManager: TokenManager;
+  apiContext: ApiContext;
   entityHelper: EntityHelper;
-  apiWrapper: ApiWrapper;
+  requestValues: IntegrationRequestValues;
+  automationApiClient: ApiClient;
   responseValidator: ApiResponseValidator;
-  authApi: AuthApiObject;
-  customerApi: CustomerApiObject;
+  integrationApi: IntegrationApiObject;
 }
 
-export const test = base.extend<ApiFixtures>({
+type ApiFixtureDefinitions = Parameters<typeof bddTest.extend<ApiFixtures>>[0];
+
+/** Spread or extend these fixtures after the application's existing core fixtures. */
+export const apiFixtures: ApiFixtureDefinitions = {
   apiContext: async ({}, use) => {
-    const context = new ApiScenarioContext();
+    const context = new ApiContext();
     await use(context);
     context.clear();
   },
-  tokenManager: async ({ apiContext }, use) => use(new TokenManager(apiContext)),
   entityHelper: async ({}, use) => {
     const loader = new ConfigLoader();
     await use(new EntityHelper(loader.values));
   },
+  requestValues: async ({}, use) => use(new IntegrationRequestValues()),
   responseValidator: async ({}, use) => use(new ApiResponseValidator()),
-  apiWrapper: async ({ playwright, apiContext, tokenManager }, use) => {
+  automationApiClient: async ({ playwright, apiContext }, use) => {
     const loader = new ConfigLoader();
     const requestContext = await playwright.request.newContext({
       baseURL: loader.get('baseUrl'),
       extraHTTPHeaders: { Accept: 'application/json' },
     });
-    await use(new ApiWrapper(requestContext, new ApiRequestBuilder(tokenManager), apiContext));
+    await use(new ApiClient(requestContext, apiContext));
     await requestContext.dispose();
   },
-  authApi: async ({ apiWrapper, entityHelper, tokenManager, responseValidator }, use) =>
-    use(new AuthApiObject(apiWrapper, entityHelper, tokenManager, responseValidator)),
-  customerApi: async ({ apiWrapper, entityHelper }, use) =>
-    use(new CustomerApiObject(apiWrapper, entityHelper)),
-});
-
-export const { Given, When, Then } = createBdd(test);
+  integrationApi: async (
+    { automationApiClient, entityHelper, responseValidator, requestValues },
+    use,
+  ) => use(new IntegrationApiObject(automationApiClient, entityHelper, responseValidator, requestValues)),
+};

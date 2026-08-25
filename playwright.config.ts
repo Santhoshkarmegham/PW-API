@@ -1,10 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { defineBddConfig } from 'playwright-bdd';
-
-const testDir = defineBddConfig({
-  features: 'src/features/**/*.feature',
-  steps: ['src/fixtures/api.fixture.ts', 'src/steps/**/*.ts'],
-});
+import { testDir } from './bdd.config';
 
 export default defineConfig({
   testDir,

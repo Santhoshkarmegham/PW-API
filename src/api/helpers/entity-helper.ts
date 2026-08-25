@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EnvironmentConfig } from '../../config/config-loader';
-import type { AuthRequest } from '../entities/requests/auth-request.entity';
-import type { CreateCustomerRequest } from '../entities/requests/customer-request.entity';
+import { AuthRequest } from '../entities/requests/auth-request.entity';
+import { CreateCustomerRequest } from '../entities/requests/customer-request.entity';
 
 interface CustomerTestData {
   createCustomer: CreateCustomerRequest;
@@ -15,33 +15,25 @@ export class EntityHelper {
   ) {}
 
   createAuthRequest(): AuthRequest {
-    return {
-      clientId: this.config.clientId,
-      clientSecret: this.config.clientSecret,
-    };
+    const request = new AuthRequest();
+    request.clientId = this.config.clientId;
+    request.clientSecret = this.config.clientSecret;
+    return request;
   }
 
-  createCustomerRequest(): CreateCustomerRequest {
+  createValidCustomerRequest(): CreateCustomerRequest {
     const data = this.loadJson<CustomerTestData>('customer.json');
-    return this.toCreateCustomerRequest(data.createCustomer);
+    const request = new CreateCustomerRequest();
+    request.firstName = data.createCustomer.firstName;
+    request.lastName = data.createCustomer.lastName;
+    request.email = data.createCustomer.email;
+    return request;
   }
 
-  private toCreateCustomerRequest(value: unknown): CreateCustomerRequest {
-    if (typeof value !== 'object' || value === null) {
-      throw new Error('Customer test data "createCustomer" must be an object.');
-    }
-    const record = value as Record<string, unknown>;
-    const keys = ['firstName', 'lastName', 'email'] as const;
-    for (const key of keys) {
-      if (typeof record[key] !== 'string' || record[key] === '') {
-        throw new Error(`Customer test data requires a non-empty "${key}" value.`);
-      }
-    }
-    return {
-      firstName: record.firstName as string,
-      lastName: record.lastName as string,
-      email: record.email as string,
-    };
+  createInvalidCustomerRequest(): CreateCustomerRequest {
+    const request = this.createValidCustomerRequest();
+    request.email = '';
+    return request;
   }
 
   private loadJson<T>(fileName: string): T {

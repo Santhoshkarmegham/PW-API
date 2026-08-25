@@ -44,6 +44,9 @@ const server = http.createServer(async (request, response) => {
         return send(response, 401, { message: 'Unauthorized' });
       }
       const body = await readJson(request);
+      if (!body.firstName || !body.lastName || !body.email) {
+        return send(response, 400, { message: 'Invalid customer data' });
+      }
       return send(response, 201, { id: randomUUID(), ...body, createdAt: new Date().toISOString() });
     }
     return send(response, 404, { message: 'Not found' });

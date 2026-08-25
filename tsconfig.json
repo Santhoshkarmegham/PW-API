@@ -11,5 +11,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["node", "@playwright/test"]
   },
-  "include": ["src/**/*.ts", "playwright.config.ts"]
+  "include": ["src/**/*.ts", "bdd.config.ts", "playwright.config.ts"]
 }
