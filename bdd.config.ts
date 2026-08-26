@@ -1,5 +1,5 @@
 import { createBdd, test as bddTest, defineBddConfig } from 'playwright-bdd';
-import { coreFixtures, type CustomFixtures } from '@bupa/playwright-core';
+import { coreFixtures, type CustomFixtures } from 'playwright-core';
 import { ApiContext } from './src/api/core/api-context';
 import { ApiResponseValidator } from './src/api/core/api-response-validator';
 import { IntegrationData } from './src/api/helpers/integration-data';
