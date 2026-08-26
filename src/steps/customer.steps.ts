@@ -44,7 +44,7 @@ When('I send a request to create a customer {string}', async ({ integrationApi, 
   } else {
     throw new Error(`Unknown input type "${scenarioName}".`);
   }
-  // ApiClient stores the result in the scenario-scoped apiContext.lastResult.
+  // IntegrationApiObject stores the result in the scenario-scoped apiContext.lastResult.
 });
 
 Then(

@@ -11,7 +11,7 @@ export interface ApiDefinition {
 
 /**
  * Single registry for every integration name and endpoint.
- * Add future APIs here; the generic ApiClient never needs to change.
+ * Add future APIs here; request construction remains centralized in the API POM.
  */
 export const IntegrationClient = {
   auth: {

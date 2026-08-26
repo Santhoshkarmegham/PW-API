@@ -1,6 +1,6 @@
 # Playwright-BDD API framework
 
-A scenario-scoped API automation framework using Playwright's native `APIRequestContext` and one generic `ApiClient.execute()` method.
+A scenario-scoped API automation framework that reuses the application's existing core `apiClient` and `RequestBuilder`. It does not create or replace an API client fixture.
 
 ## Architecture
 
@@ -8,10 +8,10 @@ A scenario-scoped API automation framework using Playwright's native `APIRequest
 Feature -> Step -> Integration API Object -> Integration Data -> Typed Entity
                                    |                  |
                                    v                  v
-                     Integration Registry -> ApiClient.execute()
+                     Integration Registry -> RequestBuilder
                                                    |
                                                    v
-                                      APIRequestContext -> ApiResult<T>
+                                  existing apiClient.execute()
                                                    |
                                                    v
                                         Response Validator / Context
@@ -46,6 +46,8 @@ Add its request/response model, one named endpoint in `integration-client.ts`, o
 
 Runtime response contracts are centralized in `response-schemas.ts`. Every request automatically replaces `apiContext.lastResult`, which steps read through `apiContext.getLastResult<T>()`.
 
-The automatic `authenticateApi` fixture calls the token endpoint before every scenario. `ApiClient` stores the token in scenario-scoped context and automatically sends `Authorization: Bearer <token>` for every endpoint whose definition has `requiresAuth: true`.
+The automatic `authenticateApi` fixture calls the token endpoint before every scenario. The token is stored in scenario-scoped context and `IntegrationApiObject` applies it through `RequestBuilder.withBearerToken()` whenever an endpoint requires authentication.
+
+When integrating with an existing fixture package, compose in two stages: `const existingCoreTest = bddTest.extend<CustomFixtures>(coreFixtures)`, followed by `existingCoreTest.extend<ApiFixtures>(...)`. Do not spread `coreFixtures` together with the API definitions. Chained extension preserves existing fixtures such as `envConfig`, `apiClient`, and `_autoLogging` without overriding them.
 
 Random test values are available through `IntegrationData.random`, including numbers, strings, emails, UUIDs, booleans, dates, date-times, and times. Prefer explicit payload methods such as `IntegrationData.randomUser()` so generated test data remains easy to understand.

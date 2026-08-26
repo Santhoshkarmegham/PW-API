@@ -25,11 +25,11 @@ Then('the authentication error response status should be {int}', async ({ apiCon
   responseValidator.validateBaseErrorResponse(result.body);
 });
 
-Then('the authentication response should be valid', async ({ apiContext, automationApiClient, responseValidator }) => {
+Then('the authentication response should be valid', async ({ apiContext, responseValidator }) => {
   const result = apiContext.getLastResult<AuthResponse>();
   responseValidator.validateStatus(result.status, 200);
   responseValidator.validate(result.body, ResponseSchemas.auth);
   responseValidator.validateNotEmpty(result.body.access_token);
   responseValidator.validateEquals(result.body.token_type, 'Bearer', 'Unexpected authentication token type');
-  if (!automationApiClient.hasAccessToken()) throw new Error('Expected the validated access token in scenario context.');
+  if (!apiContext.accessToken) throw new Error('Expected the validated access token in scenario context.');
 });
