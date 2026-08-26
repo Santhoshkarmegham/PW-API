@@ -1,4 +1,3 @@
-import type { ApiResult } from '../types/api.types';
 import type {
   BookingResponse,
   SlotListResponse,
@@ -10,37 +9,37 @@ import { ResponseSchemas } from '../api/entities/responses/response-schemas';
 
 When(
   'I create user {string} {string} with email {string}',
-  async ({ integrationApi, apiContext }, firstName, lastName, email) => {
-    await integrationApi.createUser(firstName, lastName, email);
+  async ({ app }, firstName, lastName, email) => {
+    await app.integrationApi.createUser(firstName, lastName, email);
   },
 );
 
-When('I create a user with randomized data', async ({ integrationApi }) => {
-  await integrationApi.createRandomUser();
+When('I create a user with randomized data', async ({ app }) => {
+  await app.integrationApi.createRandomUser();
 });
 
-When('I search for users using {string}', async ({ integrationApi, apiContext }, searchText) => {
-  await integrationApi.searchUsers(searchText);
+When('I search for users using {string}', async ({ app }, searchText) => {
+  await app.integrationApi.searchUsers(searchText);
 });
 
 When(
   'I get available slots for appointment {string} on {string}',
-  async ({ integrationApi, apiContext }, appointmentId, date) => {
-    await integrationApi.getAvailableSlots(appointmentId, date);
+  async ({ app }, appointmentId, date) => {
+    await app.integrationApi.getAvailableSlots(appointmentId, date);
   },
 );
 
 When(
   'I create a booking for user {string} appointment {string} slot {string}',
-  async ({ integrationApi, apiContext }, userId, appointmentId, slotId) => {
-    await integrationApi.createBooking(userId, appointmentId, slotId);
+  async ({ app }, userId, appointmentId, slotId) => {
+    await app.integrationApi.createBooking(userId, appointmentId, slotId);
   },
 );
 
 When(
   'I reserve booking {string} using reference {string}',
-  async ({ integrationApi, apiContext }, bookingId, reference) => {
-    await integrationApi.reserveBooking(bookingId, reference);
+  async ({ app }, bookingId, reference) => {
+    await app.integrationApi.reserveBooking(bookingId, reference);
   },
 );
 
@@ -66,12 +65,12 @@ Then(
   },
 );
 
-When('I trigger journey negative case {string}', async ({ integrationApi }, inputType) => {
-  if (inputType === 'InvalidUser') await integrationApi.createInvalidUser();
-  else if (inputType === 'MissingSearch') await integrationApi.searchUsersWithoutQuery();
-  else if (inputType === 'UnknownSlots') await integrationApi.getSlotsForUnknownAppointment();
-  else if (inputType === 'InvalidBooking') await integrationApi.createInvalidBooking();
-  else if (inputType === 'UnknownBooking') await integrationApi.reserveUnknownBooking();
+When('I trigger journey negative case {string}', async ({ app }, inputType) => {
+  if (inputType === 'InvalidUser') await app.integrationApi.createInvalidUser();
+  else if (inputType === 'MissingSearch') await app.integrationApi.searchUsersWithoutQuery();
+  else if (inputType === 'UnknownSlots') await app.integrationApi.getSlotsForUnknownAppointment();
+  else if (inputType === 'InvalidBooking') await app.integrationApi.createInvalidBooking();
+  else if (inputType === 'UnknownBooking') await app.integrationApi.reserveUnknownBooking();
   else throw new Error(`Unknown journey negative case "${inputType}".`);
 });
 

@@ -5,7 +5,7 @@ A scenario-scoped API automation framework that reuses the application's existin
 ## Architecture
 
 ```text
-Feature -> Step -> Integration API Object -> Integration Data -> Typed Entity
+Feature -> Step -> App Context -> Integration API Object -> Integration Data -> Typed Entity
                                    |                  |
                                    v                  v
                      Integration Registry -> RequestBuilder
@@ -31,6 +31,8 @@ Environment and test-data selection are owned by the existing run configuration.
 Add its request/response model, one named endpoint in `integration-client.ts`, one payload method in `IntegrationData`, and one method in `IntegrationApiObject`. Headers and params also live in `IntegrationData`; the core client remains unchanged.
 
 Runtime response contracts are centralized in `response-schemas.ts`. Every request automatically replaces `apiContext.lastResult`, which steps read through `apiContext.getLastResult<T>()`.
+
+Steps receive one scenario-scoped `app` reference and call the POM through it, for example `await app.integrationApi.getAppointments(...)`.
 
 The automatic `authenticateApi` fixture calls the token endpoint before every scenario. The token is stored in scenario-scoped context and `IntegrationApiObject` applies it through `RequestBuilder.withBearerToken()` whenever an endpoint requires authentication.
 

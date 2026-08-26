@@ -1,5 +1,6 @@
 import { createBdd, test as bddTest, defineBddConfig } from 'playwright-bdd';
 import { coreFixtures, type CustomFixtures } from 'playwright-core';
+import { App } from './src/api/core/app-context';
 import { ApiContext } from './src/api/core/api-context';
 import { ApiResponseValidator } from './src/api/core/api-response-validator';
 import { IntegrationData } from './src/api/helpers/integration-data';
@@ -9,7 +10,7 @@ export interface ApiFixtures {
   apiContext: ApiContext;
   integrationData: IntegrationData;
   responseValidator: ApiResponseValidator;
-  integrationApi: IntegrationApiObject;
+  app: App;
   authenticateApi: void;
 }
 
@@ -31,12 +32,13 @@ export const test = existingCoreTest.extend<ApiFixtures>({
     await use(new IntegrationData());
   },
   responseValidator: async ({}, use) => use(new ApiResponseValidator()),
-  integrationApi: async ({ apiClient, apiContext, integrationData, responseValidator }, use) => {
-    await use(new IntegrationApiObject(apiClient, apiContext, integrationData, responseValidator));
+  app: async ({ apiClient, apiContext, integrationData, responseValidator }, use) => {
+    const integrationApi = new IntegrationApiObject(apiClient, apiContext, integrationData, responseValidator);
+    await use(new App(integrationApi));
   },
   authenticateApi: [
-    async ({ integrationApi }, use) => {
-      await integrationApi.generateToken();
+    async ({ app }, use) => {
+      await app.integrationApi.generateToken();
       await use();
     },
     { auto: true },

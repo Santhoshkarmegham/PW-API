@@ -1,4 +1,3 @@
-import type { ApiResult } from '../types/api.types';
 import type { CreateCustomerRequest } from '../api/entities/requests/customer-request.entity';
 import type {
   CreateCustomerResponse,
@@ -28,19 +27,18 @@ Given('customer request data {string} is available', async ({ integrationData, a
   apiContext.set<CreateCustomerRequest>('customerRequest', request);
 });
 
-When('I send a request to create a customer {string}', async ({ integrationApi, apiContext }, scenarioName) => {
+When('I send a request to create a customer {string}', async ({ app }, scenarioName) => {
   const inputType = scenarioName.toLowerCase();
-  let result: ApiResult<CreateCustomerResult>;
   if (inputType.includes('missingemail') || inputType === 'invaliddata') {
-    result = await integrationApi.createCustomerWithInvalidData();
+    await app.integrationApi.createCustomerWithInvalidData();
   } else if (inputType.includes('invalidemail')) {
-    result = await integrationApi.createCustomerWithInvalidEmail();
+    await app.integrationApi.createCustomerWithInvalidEmail();
   } else if (inputType.includes('duplicate')) {
-    result = await integrationApi.createDuplicateCustomer();
+    await app.integrationApi.createDuplicateCustomer();
   } else if (inputType.includes('random')) {
-    result = await integrationApi.createCustomerWithRandomData();
+    await app.integrationApi.createCustomerWithRandomData();
   } else if (inputType.includes('validdata') || inputType.includes('noauth')) {
-    result = await integrationApi.createCustomerWithValidData(!inputType.includes('noauth'));
+    await app.integrationApi.createCustomerWithValidData(!inputType.includes('noauth'));
   } else {
     throw new Error(`Unknown input type "${scenarioName}".`);
   }

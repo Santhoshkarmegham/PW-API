@@ -1,4 +1,3 @@
-import type { ApiResult } from '../types/api.types';
 import type { AuthResponse } from '../api/entities/responses/auth-response.entity';
 import { ResponseSchemas } from '../api/entities/responses/response-schemas';
 import { Given, When, Then } from '../../bdd.config';
@@ -7,16 +6,16 @@ Given('valid authentication request data is available', async ({ integrationData
   apiContext.set('authRequest', integrationData.auth());
 });
 
-Given('I have a valid access token', async ({ integrationApi }) => {
-  await integrationApi.generateToken();
+Given('I have a valid access token', async ({ app }) => {
+  await app.integrationApi.generateToken();
 });
 
-When('I request an access token', async ({ integrationApi, apiContext }) => {
-  await integrationApi.generateToken();
+When('I request an access token', async ({ app }) => {
+  await app.integrationApi.generateToken();
 });
 
-When('I request an access token with invalid credentials', async ({ integrationApi }) => {
-  await integrationApi.generateTokenWithInvalidCredentials();
+When('I request an access token with invalid credentials', async ({ app }) => {
+  await app.integrationApi.generateTokenWithInvalidCredentials();
 });
 
 Then('the authentication error response status should be {int}', async ({ apiContext, responseValidator }, status) => {
