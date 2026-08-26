@@ -1,6 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import type { EnvironmentConfig } from '../../config/config-loader';
+import { getTestData } from '@bupa/playwright-core';
 import type { Headers, QueryParams, QueryValue } from '../../types/api.types';
 import { AppointmentRequest, PatchAppointmentRequest, UpdateAppointmentRequest } from '../entities/requests/appointment-request.entity';
 import { AuthRequest } from '../entities/requests/auth-request.entity';
@@ -10,6 +8,11 @@ import { CommonUtilities } from '../../utils/common-utilities';
 
 interface CustomerTestData {
   createCustomer: CreateCustomerRequest;
+}
+
+interface AuthTestData {
+  clientId: string;
+  clientSecret: string;
 }
 
 class HeaderData {
@@ -41,21 +44,17 @@ class ParamData {
   value(name: string, value: QueryValue): QueryParams { return { [name]: value }; }
 }
 
-/** One place for payloads, form values, headers, params, config, and JSON test data. */
+/** One place for payloads, form values, headers and params using the core test-data provider. */
 export class IntegrationData {
   readonly headers = new HeaderData();
   readonly params = new ParamData();
   readonly random = new CommonUtilities();
 
-  constructor(
-    private readonly config: Readonly<EnvironmentConfig>,
-    private readonly environment = process.env.ENV ?? 'smoke',
-  ) {}
-
   auth(): AuthRequest {
+    const data = getTestData<AuthTestData>('auth');
     const request = new AuthRequest();
-    request.clientId = this.config.clientId;
-    request.clientSecret = this.config.clientSecret;
+    request.clientId = data.clientId;
+    request.clientSecret = data.clientSecret;
     return request;
   }
 
@@ -67,7 +66,7 @@ export class IntegrationData {
   }
 
   validCustomer(): CreateCustomerRequest {
-    const data = this.loadJson<CustomerTestData>('customer.json');
+    const data = getTestData<CustomerTestData>('customer');
     const request = new CreateCustomerRequest();
     request.firstName = data.createCustomer.firstName;
     request.lastName = data.createCustomer.lastName;
@@ -158,11 +157,5 @@ export class IntegrationData {
     const request = new ReserveBookingRequest();
     request.reservationReference = reference;
     return request;
-  }
-
-  private loadJson<T>(fileName: string): T {
-    const file = path.resolve(process.cwd(), 'src', 'test-data', this.environment, fileName);
-    if (!fs.existsSync(file)) throw new Error(`Test data file was not found: ${file}`);
-    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
   }
 }

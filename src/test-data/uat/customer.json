@@ -1,7 +1,0 @@
-{
-  "createCustomer": {
-    "firstName": "Uat",
-    "lastName": "Customer",
-    "email": "uat.customer@example.com"
-  }
-}

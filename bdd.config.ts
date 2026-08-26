@@ -4,7 +4,6 @@ import { ApiContext } from './src/api/core/api-context';
 import { ApiResponseValidator } from './src/api/core/api-response-validator';
 import { IntegrationData } from './src/api/helpers/integration-data';
 import { IntegrationApiObject } from './src/api/objects/integration-api.object';
-import { ConfigLoader } from './src/config/config-loader';
 
 export interface ApiFixtures {
   apiContext: ApiContext;
@@ -29,8 +28,7 @@ export const test = existingCoreTest.extend<ApiFixtures>({
     context.clear();
   },
   integrationData: async ({}, use) => {
-    const config = new ConfigLoader();
-    await use(new IntegrationData(config.values));
+    await use(new IntegrationData());
   },
   responseValidator: async ({}, use) => use(new ApiResponseValidator()),
   integrationApi: async ({ apiClient, apiContext, integrationData, responseValidator }, use) => {

@@ -21,24 +21,10 @@ Feature -> Step -> Integration API Object -> Integration Data -> Typed Entity
 
 ```bash
 npm install
-ENV=smoke npm test
+npm test
 ```
 
-Override secrets and logging without editing JSON:
-
-```bash
-ENV=uat CLIENT_ID=... CLIENT_SECRET=... API_USERNAME=... API_PASSWORD=... API_LOG_LEVEL=error npm test
-```
-
-`API_LOG_LEVEL` accepts `full`, `error`, or `none`. Environment variables override values from the selected JSON configuration.
-
-The smoke environment starts `scripts/mock-api.cjs`; no real secrets or remote service are required. To target a real environment, replace placeholder values in `src/config/uat.json` (or add another environment JSON) and run:
-
-```bash
-ENV=uat npm test
-```
-
-For production use, keep secret-bearing environment JSON out of source control or extend `ConfigLoader` to overlay values from your CI secret store.
+Environment and test-data selection are owned by the existing run configuration. `IntegrationData` calls the core `getTestData()` provider, so it automatically receives the data selected by that run configuration; this project does not read environment JSON files itself.
 
 ## Add an API
 
